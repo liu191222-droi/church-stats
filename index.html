@@ -32,7 +32,7 @@ body.out>:not(#login){display:none!important}body:not(.out)>#login{display:none}
 #login :focus-visible{outline-color:#fff}#lmsg{min-height:1.6em;margin:0;font-weight:500}
 .links{display:flex;gap:16px}.links button{border:0;background:none;color:#fff;text-decoration:underline;font-size:14px;padding:10px 0}
 </style>
-<div id="login"><img src="church.png" width="900" height="560" alt=""><h1>永靖教會 2027 聚會統計</h1>
+<div id="login"><img src="church.png" width="900" height="560" alt=""><h1>永靖教會聚會情況統計</h1>
 <form id="lf"><label>同工密碼<input id="pw" type="password" autocomplete="current-password" required></label>
 <label class="rem"><input id="rem" type="checkbox">在這台裝置記住密碼</label>
 <button id="lb" type="submit">進入</button><p id="lmsg" role="alert"></p></form></div>
@@ -51,7 +51,7 @@ h1{font-size:18px;font-weight:700;margin:0}
 .pick button{height:52px;border:3px solid #2c3357;background:#f6f0de;color:#2c3357;border-radius:8px;font-size:24px;font-weight:900;line-height:1}
 .day{position:relative;text-align:center}
 .day b{display:block;font-size:clamp(38px,8vw,52px);font-weight:900;line-height:1.1}
-.day span{font-size:16px}
+.day span{font-size:16px}.day .yy{display:block;font-size:22px;font-weight:700;line-height:1.2}
 .day select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .day:focus-within{outline:3px solid #fff;outline-offset:4px;border-radius:6px}
 </style>
@@ -60,7 +60,7 @@ h1{font-size:18px;font-weight:700;margin:0}
   <img class="church" src="church.png" width="900" height="560" alt="永靖教會的教堂插圖">
   <div class="pick">
     <button id="prev" type="button" aria-label="上一週">‹</button>
-    <div class="day"><b id="dDate">1月3日</b><span id="dWeek">第 1 週</span><select id="week" aria-label="選擇日期"></select></div>
+    <div class="day"><span class="yy">2027年</span><b id="dDate">1月3日</b><span id="dWeek">第 1 週</span><select id="week" aria-label="選擇日期"></select></div>
     <button id="next" type="button" aria-label="下一週">›</button>
   </div>
 </div></header>
