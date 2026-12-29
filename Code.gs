@@ -7,6 +7,8 @@
  *   SHEET_ID  試算表網址中 /d/ 與 /edit 之間那一段
  */
 const TAB = '2027';
+const PAST_TAB = '2026';
+const YEARS_TAB = '歷年聚會人數(和會用)';
 const COLS = 16;   // C 到 R 欄
 const NUMS = 14;   // 前 14 欄只能是數字、「-」或空白
 const MAX_FAILS = 20;
@@ -34,6 +36,7 @@ function doPost(e) {
     const sheet = SpreadsheetApp.openById(id).getSheetByName(TAB);
     if (!sheet) return out_({ ok: false, code: 'no_tab' });
     if (q.action === 'read') return out_(read_(sheet, id));
+    if (q.action === 'history') return out_(history_(sheet.getParent()));
     if (q.action === 'write') return out_(write_(sheet, q));
     return out_({ ok: false, code: 'bad_input' });
   } catch (err) {
@@ -47,6 +50,17 @@ function read_(sheet, id) {
     ok: true,
     values: sheet.getRange('A2:R80').getDisplayValues(),
     url: 'https://docs.google.com/spreadsheets/d/' + id + '/edit#gid=' + sheet.getSheetId()
+  };
+}
+
+// 過去的資料，只讀
+function history_(book) {
+  const weeks = book.getSheetByName(PAST_TAB), years = book.getSheetByName(YEARS_TAB);
+  if (!weeks || !years) return { ok: false, code: 'no_past' };
+  return {
+    ok: true,
+    weeks: weeks.getRange('A2:R80').getDisplayValues(),
+    years: years.getRange('A1:N80').getDisplayValues()
   };
 }
 

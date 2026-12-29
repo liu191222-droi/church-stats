@@ -109,11 +109,20 @@ th{font-weight:500;font-size:13px;vertical-align:bottom}
 .name button{border:0;background:none;color:var(--act);text-decoration:underline;min-height:44px;padding:0;font-weight:700}
 tr.avg td{font-weight:700}
 .p{background:var(--peach)}.gr{background:var(--green)}.b{background:var(--blue)}
+details{border:3px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
+summary{background:var(--cream);padding:12px 16px;font-weight:700;font-size:17px;cursor:pointer}summary:focus-visible{outline-offset:-4px}
+.pm{margin:0;padding:12px 16px}.pm:empty{display:none}
+.tall{max-height:70vh}.tall table{border-collapse:separate;border-spacing:0}.tall thead th{position:sticky;top:0;z-index:1}.tall thead th:not([class]),.tall thead th[class=""],.tall thead .l{background:var(--bg)}.tall thead .name{z-index:2}
+.yr td:last-child,.yr th:last-child{font-weight:700;background:var(--peach)}
 .note{color:var(--soft);font-size:14px;margin:8px 0 0}
 </style>
 <main class="w" style="padding-bottom:48px">
   <section><h2>每月主日平均人數</h2><div class="mon" id="mon"></div><p class="note">新春禮拜也算在內，算法和「歷年聚會人數」分頁相同。</p></section>
   <section><h2>已輸入的各週</h2><p id="empty">2027 年還沒有資料。存檔第一筆後會列在這裡，點日期可以回去修改。</p><div class="scroll" id="tb" hidden><table><thead id="th"></thead><tbody id="rows"></tbody></table></div></section>
+  <section id="past"><h2>過去的資料</h2><p class="note" style="margin:0 0 10px">只能查看，不能在這裡修改。</p>
+    <details><summary>2026 年每週紀錄</summary><p class="pm" role="status"></p><div class="scroll tall" tabindex="0" aria-label="2026 年每週紀錄"><table><thead id="ph"></thead><tbody id="pr"></tbody></table></div></details>
+    <details><summary>歷年每月主日平均人數</summary><p class="pm" role="status"></p><div class="scroll tall" tabindex="0" aria-label="歷年每月主日平均人數"><table class="yr"><thead id="yh"></thead><tbody id="yr"></tbody></table></div></details>
+  </section>
 </main>
 <script>
 {
@@ -166,16 +175,17 @@ function read(){
   GROUPS.forEach((g,k)=>{if(g.off&&$('off'+k).checked)g.f.forEach(([i])=>v[i]='-')});return v}
 function changed(){const v=read(),w=wk();if(v.join('\u0001')===w.v.join('\u0001'))delete st.drafts[w.k];else st.drafts[w.k]=v;keep()}
 
+const HEAD='<tr><th class="name">日期</th>'+COL.map(([l,c])=>`<th class="${c}">${l}</th>`).join('')+'</tr>';
+const row=(first,v,cl)=>{const tr=document.createElement('tr');if(cl)tr.className=cl;const a=tr.insertCell();a.className='name';a.append(first);v.forEach((x,i)=>{const c=tr.insertCell();c.className=COL[i][1];c.textContent=x});return tr};
 function list(){
   const done=weeks.filter(w=>real(w.v));
   $('mon').innerHTML=Array.from({length:12},(_,m)=>{const a=weeks.filter(w=>+w.k.split('/')[0]===m+1&&/^\d+(\.\d+)?$/.test(w.v[0])).map(w=>+w.v[0]);return`<div>${m+1}月<b>${a.length?(a.reduce((x,y)=>x+y)/a.length).toFixed(1):''}</b></div>`}).join('');
   $('empty').hidden=!!done.length;$('tb').hidden=!done.length;
-  $('th').innerHTML='<tr><th class="name">日期</th>'+COL.map(([l,c])=>`<th class="${c}">${l}</th>`).join('')+'</tr>';
-  const row=(first,v,cl)=>{const tr=document.createElement('tr');if(cl)tr.className=cl;const a=tr.insertCell();a.className='name';a.append(first);v.forEach((x,i)=>{const c=tr.insertCell();c.className=COL[i][1];c.textContent=x});return tr};
+  $('th').innerHTML=HEAD;
   $('rows').replaceChildren(row('全年平均',avg,'avg'),...done.reverse().map(w=>{const b=document.createElement('button');b.type='button';b.textContent=w.k;b.setAttribute('aria-label',`修改 ${w.k}`);b.onclick=()=>{go(w.k);scrollTo(0,0)};return row(b,w.v)}));
 }
 
-const ERR={bad_password:'密碼不對，請再試一次。',locked:'密碼輸入錯誤太多次，請 10 分鐘後再試。',not_configured:'Google 端還沒設定完成，請看 README 的設定步驟。',busy:'有人正在存檔，請稍等再試一次。',row_changed:'試算表的列有變動，沒有寫入。請重新整理頁面。',bad_input:'資料格式不對，沒有寫入。',no_tab:'找不到「2027」分頁。',server:'Google 試算表發生錯誤，請稍後再試。',network:'連不上 Google 試算表，請檢查網路後再試。'};
+const ERR={bad_password:'密碼不對，請再試一次。',locked:'密碼輸入錯誤太多次，請 10 分鐘後再試。',not_configured:'Google 端還沒設定完成，請看 README 的設定步驟。',busy:'有人正在存檔，請稍等再試一次。',row_changed:'試算表的列有變動，沒有寫入。請重新整理頁面。',bad_input:'資料格式不對，沒有寫入。',no_past:'找不到「2026」或「歷年聚會人數(和會用)」分頁。',no_tab:'找不到「2027」分頁。',server:'Google 試算表發生錯誤，請稍後再試。',network:'連不上 Google 試算表，請檢查網路後再試。'};
 async function api(action,data){
   let j;
   try{
@@ -244,6 +254,21 @@ async function login(p,saveIn){
   catch(e){if(e?.code==='bad_password')store(PWK);$('lmsg').textContent=why(e)}
   finally{$('lb').disabled=false}}
 $('lf').onsubmit=e=>{e.preventDefault();const p=$('pw').value||stored();if(p)login(p,$('rem').checked?localStorage:sessionStorage)};
+// 過去的資料：第一次展開時才讀取，只讀不寫
+let past=null;
+const one=x=>/^\d+\.\d{2,}$/.test(x)?(+x).toFixed(1):x.startsWith('#')?'':x;
+async function loadPast(){
+  const say=t=>document.querySelectorAll('.pm').forEach(e=>e.textContent=t);
+  say('正在讀取…');
+  try{
+    const r=await(past??=api('history')),pad=x=>Array.from({length:N},(_,i)=>String(x[i+2]??'').trim());
+    const w=r.weeks.filter(x=>/^\d{1,2}\/\d{1,2}$/.test(x[0])&&real(pad(x)));
+    $('ph').innerHTML=HEAD;$('pr').replaceChildren(row('全年平均',pad(r.weeks[0]).map(one),'avg'),...w.reverse().map(x=>row(x[0],pad(x))));
+    $('yh').innerHTML='<tr><th class="name">年</th>'+Array.from({length:12},(_,i)=>`<th>${i+1}月</th>`).join('')+'<th>平均</th></tr>';
+    $('yr').replaceChildren(...r.years.filter(x=>/^\d{2,3}$/.test(x[0].trim())).reverse().map(x=>{const tr=document.createElement('tr');x.slice(0,14).forEach((y,i)=>{const c=tr.insertCell();if(!i)c.className='name';c.textContent=i?one(y.trim()):`${y.trim()}（${+y+1911}）`});return tr}));
+    say('')}
+  catch(e){past=null;say(e?.code==='bad_input'?'Google 端的程式還沒更新，暫時看不到過去的資料。':why(e)+'請收合後再展開一次。')}}
+document.querySelectorAll('#past details').forEach(d=>d.ontoggle=()=>{if(d.open&&!past)loadPast()});
 $('logout').onclick=()=>{if(Object.keys(st.drafts).length&&!confirm('還有沒存檔的內容，登出會清掉。確定要登出嗎？'))return;store(PWK);store(KEY);location.reload()};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.drafts)st={...st,...x}}catch{}
 if(!wk())st.cur=pickNow();
