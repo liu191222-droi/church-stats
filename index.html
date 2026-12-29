@@ -80,6 +80,12 @@ legend{float:left;font-weight:700;font-size:17px;padding:0;margin-bottom:8px}
 .txt .g{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.txt label{justify-content:flex-start}
 .ev .g{grid-template-columns:2fr 1fr 1fr}
 #evs{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.choir .g{grid-template-columns:repeat(3,1fr)}.choir .g label:last-child{grid-column:1/-1}
+#evs .mg{border-radius:8px;border-width:1px;color:var(--act);margin-left:auto}
+#evm{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}#evm p{margin:8px 0 0;font-size:14px;min-height:1.55em}
+.ln{display:flex;gap:8px;align-items:center;padding-block:4px}.ln :is(span,input){flex:1;overflow-wrap:anywhere}
+.ln input{min-height:44px;padding:6px 10px;border:2px solid var(--line);border-radius:6px;background:var(--field)}
+.ln button{min-height:44px;padding-inline:14px;border:1px solid var(--line);border-radius:8px;background:var(--field);white-space:nowrap}
 #evs button{min-height:44px;padding-inline:14px;border:2px solid var(--line);border-radius:22px;background:var(--field)}
 @media(max-width:640px){.ev .g{grid-template-columns:1fr 1fr}.ev .g label:first-child{grid-column:1/-1}}
 .g input:disabled{opacity:.45}
@@ -145,22 +151,23 @@ const $=i=>document.getElementById(i);
 // 名稱裡的 | 是表頭換行的位置
 const COL=[['主日|人數','p'],['主日|奉獻','p'],['青少年|師','gr'],['青少年|生','gr'],['青少年|奉獻','gr'],['主日學|師','b'],['主日學|家長','b'],['主日學|生','b'],['主日學|奉獻','b'],['聖歌隊',''],['早禱會',''],['週六|練唱',''],['松年|團契',''],['婦女|團契',''],['備註','l'],['獻詩歌名','l'],['其它|聚會','l'],['其它|人數',''],['其它|奉獻','']];
 const label=i=>COL[i][0].replace('|','');
-const N=COL.length, OLD=16, TXT=[14,15,16], EVENTS=['員林小區聯合禮拜'];   // OLD：2026 年以前只有前 16 欄；EVENTS：其它聚會的預設選項
+const N=COL.length, OLD=16, TXT=[14,15,16];   // OLD：2026 年以前只有前 16 欄
 const GROUPS=[
  {t:'主日禮拜',c:'peach',f:[[0,'聚會人數'],[1,'奉獻金額']]},
  {t:'青少年班',c:'green',off:'本週沒有',f:[[2,'老師'],[3,'學生'],[4,'奉獻金額']]},
  {t:'主日學',c:'blue',off:'本週沒有',f:[[5,'老師'],[6,'家長'],[7,'學生'],[8,'奉獻金額']]},
- {t:'聖歌隊與早禱會',c:'plain',f:[[9,'聖歌隊'],[10,'早禱會'],[11,'週六練唱']]},
+ {t:'聖歌隊與早禱會',c:'plain',choir:1,f:[[9,'聖歌隊'],[10,'早禱會'],[11,'週六練唱'],[15,'獻詩的歌名']]},
  {t:'團契',c:'plain',full:1,f:[[12,'松年團契'],[13,'婦女團契']]},
  {t:'其它聚會',c:'plain',full:1,ev:1,f:[[16,'聚會名稱'],[17,'人數'],[18,'奉獻金額']]},
- {t:'備註與獻詩',c:'plain',full:1,txt:1,f:[[14,'備註'],[15,'獻詩的歌名']]}];
-$('f').innerHTML=GROUPS.map((g,k)=>`<fieldset class="${g.full?'full':''} ${g.txt?'txt':''} ${g.ev?'ev':''}" style="--c:var(--${g.c})"><legend>${g.t}</legend>${g.off?`<label class="off"><input type="checkbox" id="off${k}">${g.off}</label>`:''}<div class="g">${g.f.map(([i,l])=>`<label for="v${i}"><span>${l} <small id="h${i}"></small></span>${i===14?`<textarea id="v14" class="t" rows="1"></textarea>`:`<input id="v${i}" ${TXT.includes(i)?'class="t"':'inputmode="numeric"'}>`}</label>`).join('')}</div>${g.ev?'<div id="evs"></div>':''}</fieldset>`).join('');
+ {t:'備註',c:'plain',full:1,txt:1,f:[[14,'備註']]}];
+$('f').innerHTML=GROUPS.map((g,k)=>`<fieldset class="${g.full?'full':''} ${g.txt?'txt':''} ${g.ev?'ev':''} ${g.choir?'choir':''}" style="--c:var(--${g.c})"><legend>${g.t}</legend>${g.off?`<label class="off"><input type="checkbox" id="off${k}">${g.off}</label>`:''}<div class="g">${g.f.map(([i,l])=>`<label for="v${i}"><span>${l} <small id="h${i}"></small></span>${i===14?`<textarea id="v14" class="t" rows="1"></textarea>`:`<input id="v${i}" ${TXT.includes(i)?'class="t"':'inputmode="numeric"'}>`}</label>`).join('')}</div>${g.ev?'<div id="evs"></div><div id="evm" hidden></div>':''}</fieldset>`).join('');
 
 const blank=()=>Array(N).fill('');
 const md=d=>`${d.getMonth()+1}/${d.getDate()}`, dt=k=>{const[m,d]=k.split('/');return new Date(2027,m-1,d)};
 let weeks=[];                       // {k:'1/3', w:'1', v:[16 個字串]}
 for(let i=0;i<52;i++){const d=new Date(2027,0,3+7*i);weeks.push({k:md(d),w:String(i+1),v:blank()});if(i===4)weeks.push({k:'2/6',w:'新春',v:blank()})}
 let ext=true;   // Google 端是否已支援「其它聚會」三欄
+let names=null, editing=null;   // 其它聚會的常用名稱（存在 Google 端，大家共用）；null 表示 Google 端還不支援
 let st={cur:null,drafts:{},noYouth:true}, avg=blank(), pass='', loaded=false, busy=false, open=null;
 const real=v=>v.some(x=>x!==''&&x!=='-');
 const wk=()=>weeks.find(w=>w.k===st.cur);
@@ -182,11 +189,32 @@ function show(){
   const ix=weeks.indexOf(w);$('prev').disabled=ix<1;$('next').disabled=ix>weeks.length-2;
   $('week').replaceChildren(...weeks.map(x=>new Option(`${x.k}　${/^\d+$/.test(x.w)?'第 '+x.w+' 週':x.w}${st.drafts[x.k]?'（未存檔）':real(x.v)?'（已輸入）':''}`,x.k,false,x.k===w.k)));
 }
-// 其它聚會的名稱選項：預設的，加上今年已經存過的
+// 其它聚會的常用名稱：按一下填入；「管理名稱」可新增、修改、刪除
+const btn=(t,f,c='')=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.className=c;b.onclick=f;return b};
 function events(lk){
   const box=$('evs');box.closest('fieldset').disabled=!ext;
-  if(!ext){box.textContent='Google 端的程式更新後才能使用。';return}
-  box.replaceChildren('常用名稱：',...[...new Set([...EVENTS,...weeks.map(w=>w.v[16]).filter(x=>x&&x!=='-')])].slice(0,12).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.disabled=lk;b.onclick=()=>{$('v16').value=n;$('v16').dispatchEvent(new Event('input',{bubbles:true}));$('v17').focus()};return b}))}
+  if(!ext||!names){$('evm').hidden=true;box.textContent=ext?'Google 端的程式更新後，才能使用常用名稱。':'Google 端的程式更新後才能使用。';return}
+  const mg=btn($('evm').hidden?'管理名稱':'完成',()=>{$('evm').hidden=!$('evm').hidden;editing=null;manage();buttons()},'mg');
+  mg.setAttribute('aria-expanded',String(!$('evm').hidden));mg.setAttribute('aria-controls','evm');
+  box.replaceChildren(names.length?'常用名稱：':'還沒有常用名稱。',...names.map(n=>{const b=btn(n,()=>{$('v16').value=n;$('v16').dispatchEvent(new Event('input',{bubbles:true}));$('v17').focus()});b.disabled=lk;return b}),mg)}
+function manage(t=''){
+  const field=(v,label,ok)=>{const i=document.createElement('input');i.value=v;i.maxLength=50;i.setAttribute('aria-label',label);i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();ok(i.value)}};return i};
+  const line=(...x)=>{const d=document.createElement('div');d.className='ln';d.append(...x);return d};
+  const add=v=>change('add',v.trim()),ai=field('','新增聚會名稱',add);ai.placeholder='輸入新的聚會名稱';
+  const m=document.createElement('p');m.setAttribute('role','status');m.textContent=t;
+  $('evm').replaceChildren(...names.map(n=>{
+    if(editing===n){const ok=v=>v.trim()===n?(editing=null,manage()):change('rename',n,v.trim()),i=field(n,`修改 ${n}`,ok);i.id='evedit';return line(i,btn('確定',()=>ok(i.value)),btn('取消',()=>{editing=null;manage()}))}
+    const l=document.createElement('span');l.textContent=n;const e=btn('修改',()=>{editing=n;manage();$('evedit').focus();$('evedit').select()}),d=btn('刪除',()=>{if(confirm(`要從常用名稱刪除「${n}」嗎？已經存檔的紀錄不會改變。`))change('delete',n)});
+    e.setAttribute('aria-label',`修改 ${n}`);d.setAttribute('aria-label',`刪除 ${n}`);return line(l,e,d)}),line(ai,btn('新增',()=>add(ai.value))),m)}
+async function change(op,name,to){
+  const note=t=>$('evm').querySelector('p').textContent=t;
+  if(!name||(op==='rename'&&!to)){note('請輸入聚會名稱。');return}
+  $('evm').querySelectorAll('button,input').forEach(e=>e.disabled=true);note('儲存中…');
+  try{
+    names=(await api('events',{op,name,to})).events;editing=null;
+    if(op==='rename'&&!locked(wk())&&$('v16').value===name){$('v16').value=to;$('v16').dispatchEvent(new Event('input',{bubbles:true}))}
+    manage(op==='add'?`已新增「${name}」。`:op==='rename'?`已改成「${to}」。`:`已刪除「${name}」。`);buttons()}
+  catch(e){$('evm').querySelectorAll('button,input').forEach(e=>e.disabled=false);note(why(e))}}
 function buttons(){const w=wk(),lk=locked(w);events(lk);$('f').classList.toggle('locked',lk);
   $('f').querySelectorAll('[id^=v]').forEach(e=>e.readOnly=lk);GROUPS.forEach((g,k)=>{if(g.off)$('off'+k).disabled=lk});
   $('send').disabled=!loaded||busy||lk;$('edit').disabled=!loaded||busy||!real(w.v);$('edit').textContent=real(w.v)&&!lk?'取消修改':'修改'}
@@ -206,7 +234,7 @@ function list(){
   $('rows').replaceChildren(row('全年平均',avg,'avg'),...done.reverse().map(w=>{const b=document.createElement('button');b.type='button';b.textContent=w.k;b.setAttribute('aria-label',`修改 ${w.k}`);b.onclick=()=>{go(w.k);scrollTo(0,0)};return row(b,w.v)}));
 }
 
-const ERR={bad_password:'密碼不對，請再試一次。',locked:'密碼輸入錯誤太多次，請 10 分鐘後再試。',not_configured:'Google 端還沒設定完成，請看 README 的設定步驟。',busy:'有人正在存檔，請稍等再試一次。',row_changed:'試算表的列有變動，沒有寫入。請重新整理頁面。',bad_input:'資料格式不對，沒有寫入。',no_past:'找不到「2026」或「歷年聚會人數(和會用)」分頁。',no_tab:'找不到「2027」分頁。',server:'Google 試算表發生錯誤，請稍後再試。',network:'連不上 Google 試算表，請檢查網路後再試。'};
+const ERR={dup:'已經有這個名稱了。',gone:'這個名稱已被別人修改或刪除，請重新整理頁面。',too_many:'常用名稱最多 30 個，請先刪除不用的。',bad_password:'密碼不對，請再試一次。',locked:'密碼輸入錯誤太多次，請 10 分鐘後再試。',not_configured:'Google 端還沒設定完成，請看 README 的設定步驟。',busy:'有人正在存檔，請稍等再試一次。',row_changed:'試算表的列有變動，沒有寫入。請重新整理頁面。',bad_input:'資料格式不對，沒有寫入。',no_past:'找不到「2026」或「歷年聚會人數(和會用)」分頁。',no_tab:'找不到「2027」分頁。',server:'Google 試算表發生錯誤，請稍後再試。',network:'連不上 Google 試算表，請檢查網路後再試。'};
 async function api(action,data){
   let j;
   try{
@@ -221,7 +249,7 @@ async function fetchAll(){
   const r=await api('read'),g=r.values;
   if(r.url){$('link').href=r.url;$('link').hidden=false}
   if(!Array.isArray(g))throw{say:'讀到的試算表格式不對，沒有寫入任何資料。'};
-  ext=g[0].length>=N+2;
+  ext=g[0].length>=N+2;if(Array.isArray(r.events))names=r.events;
   const pad=x=>Array.from({length:N},(_,i)=>String(x?.[i+2]??'').trim());
   const out=[];g.forEach((x,i)=>{if(/^\d{1,2}\/\d{1,2}$/.test(x[0]||''))out.push({k:x[0],w:String(x[1]??''),v:pad(x),r:i+2})});
   if(!out.length)throw{say:'在「2027」分頁找不到日期欄。'};
@@ -259,6 +287,7 @@ async function save(force){
   }catch(e){st.drafts[k]=v;keep();say((wrote?'沒有確認存檔成功。':'沒有存檔。')+why(e)+'你填的內容還留在這裡。','bad')}
   finally{busy=false;buttons()}}
 
+$('evm').addEventListener('input',e=>e.stopPropagation());   // 管理名稱不算修改這一週的資料
 $('f').addEventListener('submit',e=>{e.preventDefault();save()});
 $('f').addEventListener('input',e=>{const m=e.target.id.match(/^off(\d)/);if(m)GROUPS[m[1]].f.forEach(([i])=>{$('v'+i).disabled=e.target.checked;$('v'+i).value=''});if(!busy){acts();say('')}if(real(wk().v))open=st.cur;changed()});
 $('f').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.target.id==='v14'||!/^v/.test(e.target.id))return;e.preventDefault();const a=[...$('f').querySelectorAll('[id^=v]:not(:disabled)')],n=a[a.indexOf(e.target)+1];(n||$('send')).focus();n?.select?.()});

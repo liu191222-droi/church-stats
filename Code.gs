@@ -12,6 +12,7 @@ const YEARS_TAB = '歷年聚會人數(和會用)';
 const COLS = 19;             // C 到 U 欄
 const OLD_COLS = 16;         // 舊版網頁只送 C 到 R 欄
 const TEXTS = [14, 15, 16];  // 備註、獻詩歌名、其它聚會名稱；其餘只能是數字、「-」或空白
+const EVENTS = ['員林小區聯合禮拜'];  // 其它聚會常用名稱的預設值；改過後存在指令碼屬性 EVENTS
 const MAX_FAILS = 20;
 
 function doGet() {
@@ -39,6 +40,7 @@ function doPost(e) {
     if (q.action === 'read') return out_(read_(sheet, id));
     if (q.action === 'history') return out_(history_(sheet.getParent()));
     if (q.action === 'write') return out_(write_(sheet, q));
+    if (q.action === 'events') return out_(events_(q));
     return out_({ ok: false, code: 'bad_input' });
   } catch (err) {
     console.error(err);
@@ -50,8 +52,41 @@ function read_(sheet, id) {
   return {
     ok: true,
     values: sheet.getRange('A2:U80').getDisplayValues(),
+    events: names_(),
     url: 'https://docs.google.com/spreadsheets/d/' + id + '/edit#gid=' + sheet.getSheetId()
   };
+}
+
+function names_() {
+  const saved = PropertiesService.getScriptProperties().getProperty('EVENTS');
+  return saved ? JSON.parse(saved) : EVENTS;
+}
+
+// 新增、修改、刪除其它聚會的常用名稱；不會動到已存檔的紀錄
+function events_(q) {
+  const ok = x => typeof x === 'string' && x.trim() === x && x.length > 0 && x.length <= 50;
+  if (!ok(q.name) || (q.op === 'rename' && !ok(q.to))) return { ok: false, code: 'bad_input' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, code: 'busy' };
+  try {
+    const list = names_().slice(), at = list.indexOf(q.name);
+    if (q.op === 'add') {
+      if (at >= 0) return { ok: false, code: 'dup' };
+      if (list.length >= 30) return { ok: false, code: 'too_many' };
+      list.push(q.name);
+    } else if (q.op === 'rename' || q.op === 'delete') {
+      if (at < 0) return { ok: false, code: 'gone' };
+      if (q.op === 'delete') list.splice(at, 1);
+      else if (list.includes(q.to)) return { ok: false, code: 'dup' };
+      else list[at] = q.to;
+    } else {
+      return { ok: false, code: 'bad_input' };
+    }
+    PropertiesService.getScriptProperties().setProperty('EVENTS', JSON.stringify(list));
+    return { ok: true, events: list };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // 過去的資料，只讀
