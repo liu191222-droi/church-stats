@@ -113,6 +113,13 @@ details{border:3px solid var(--line);border-radius:8px;margin-bottom:12px;overfl
 summary{background:var(--cream);padding:12px 16px;font-weight:700;font-size:17px;cursor:pointer}summary:focus-visible{outline-offset:-4px}
 .pm{margin:0;padding:12px 16px}.pm:empty{display:none}
 .tall{max-height:70vh}.tall table{border-collapse:separate;border-spacing:0}.tall thead th{position:sticky;top:0;z-index:1}.tall thead th:not([class]),.tall thead th[class=""],.tall thead .l{background:var(--bg)}.tall thead .name{z-index:2}
+/* 電腦上放寬到整個視窗、欄位縮窄，所有欄位與各週一次看完；窄螢幕維持左右捲動 */
+@media(min-width:1200px){
+#past{--pw:min(100vw - 48px,1800px);width:var(--pw);margin-left:calc(50% - var(--pw)/2)}
+#past details{overflow:clip}#past .tall{max-height:none;overflow:visible}
+#past :is(th,td){padding:6px 8px}#past table{font-size:14px}#past th{white-space:normal;min-width:3.6em}
+#past .l{min-width:130px}#past .name{white-space:nowrap}
+}
 .yr td:last-child,.yr th:last-child{font-weight:700;background:var(--peach)}
 .note{color:var(--soft);font-size:14px;margin:8px 0 0}
 </style>
