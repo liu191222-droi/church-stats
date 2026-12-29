@@ -111,6 +111,7 @@ tr.avg td{font-weight:700}
 .p{background:var(--peach)}.gr{background:var(--green)}.b{background:var(--blue)}
 details{border:3px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
 summary{background:var(--cream);padding:12px 16px;font-weight:700;font-size:17px;cursor:pointer}summary:focus-visible{outline-offset:-4px}
+.xb:has([hidden]){display:none}.xb{padding:12px 16px;text-align:right}
 .pm{margin:0;padding:12px 16px}.pm:empty{display:none}
 .tall{max-height:70vh}.tall table{border-collapse:separate;border-spacing:0}.tall thead th{position:sticky;top:0;z-index:1}.tall thead th:not([class]),.tall thead th[class=""],.tall thead .l{background:var(--bg)}.tall thead .name{z-index:2}
 /* 電腦上放寬到整個視窗、欄位縮窄，所有欄位與各週一次看完；窄螢幕維持左右捲動 */
@@ -127,8 +128,8 @@ summary{background:var(--cream);padding:12px 16px;font-weight:700;font-size:17px
   <section><h2>每月主日平均人數</h2><div class="mon" id="mon"></div><p class="note">新春禮拜也算在內，算法和「歷年聚會人數」分頁相同。</p></section>
   <section><h2>已輸入的各週</h2><p id="empty">2027 年還沒有資料。存檔第一筆後會列在這裡，點日期可以回去修改。</p><div class="scroll" id="tb" hidden><table><thead id="th"></thead><tbody id="rows"></tbody></table></div></section>
   <section id="past"><h2>過去的資料</h2><p class="note" style="margin:0 0 10px">只能查看，不能在這裡修改。</p>
-    <details><summary>2026 年每週紀錄</summary><p class="pm" role="status"></p><div class="scroll tall" tabindex="0" aria-label="2026 年每週紀錄"><table><thead id="ph"></thead><tbody id="pr"></tbody></table></div></details>
-    <details><summary>歷年每月主日平均人數</summary><p class="pm" role="status"></p><div class="scroll tall" tabindex="0" aria-label="歷年每月主日平均人數"><table class="yr"><thead id="yh"></thead><tbody id="yr"></tbody></table></div></details>
+    <details><summary>2026 年每週紀錄</summary><p class="pm" role="status"></p><div class="xb"><button class="alt" id="x1" type="button" hidden>匯出 Excel</button></div><div class="scroll tall" tabindex="0" aria-label="2026 年每週紀錄"><table><thead id="ph"></thead><tbody id="pr"></tbody></table></div></details>
+    <details><summary>歷年每月主日平均人數</summary><p class="pm" role="status"></p><div class="xb"><button class="alt" id="x2" type="button" hidden>匯出 Excel</button></div><div class="scroll tall" tabindex="0" aria-label="歷年每月主日平均人數"><table class="yr"><thead id="yh"></thead><tbody id="yr"></tbody></table></div></details>
   </section>
 </main>
 <script>
@@ -261,6 +262,33 @@ async function login(p,saveIn){
   catch(e){if(e?.code==='bad_password')store(PWK);$('lmsg').textContent=why(e)}
   finally{$('lb').disabled=false}}
 $('lf').onsubmit=e=>{e.preventDefault();const p=$('pw').value||stored();if(p)login(p,$('rem').checked?localStorage:sessionStorage)};
+// 產生 .xlsx（不壓縮的 zip），不必載入外部程式。rows 第一列是標題；cls 是各欄底色；純數字存成數字
+function xlsx(file,sheet,rows,cls,widths){
+  const esc=t=>t.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const col=i=>String.fromCharCode(65+i),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',X='http://schemas.openxmlformats.org/',M=X+'spreadsheetml/2006/main',R=X+'officeDocument/2006/relationships',P=X+'package/2006/';
+  const F=['','p','gr','b'],bold=i=>i===0||rows[i][0]==='全年平均';
+  const cell=(v,i,j)=>{const s=Math.max(0,F.indexOf(cls[j]))+(bold(i)?4:0)+(cls[j]==='l'?8:0),at=`r="${col(j)}${i+1}" s="${s}"`;
+    return v===''?`<c ${at}/>`:cls[j]!=='l'&&/^\d+(\.\d+)?$/.test(v)?`<c ${at}><v>${+v}</v></c>`:`<c ${at} t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`};
+  const xf=Array.from({length:16},(_,k)=>`<xf numFmtId="0" fontId="${k>>2&1}" fillId="${k&3?(k&3)+1:0}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"${k&8?' wrapText="1"':''}/></xf>`).join('');
+  const files={
+    '[Content_Types].xml':`${H}<Types xmlns="${P}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    '_rels/.rels':`${H}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml':`${H}<workbook xmlns="${M}" xmlns:r="${R}"><sheets><sheet name="${esc(sheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels':`${H}<Relationships xmlns="${P}relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml':`${H}<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="12"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="12"/><name val="Microsoft JhengHei"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['FCE5CD','D9EAD3','C9DAF8'].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="16">${xf}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml':`${H}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((x,i)=>`<row r="${i+1}">${x.map((v,j)=>cell(v,i,j)).join('')}</row>`).join('')}</sheetData></worksheet>`};
+  const crc=b=>{let c=~0;for(const x of b){c^=x;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}return~c>>>0};
+  const le=(...a)=>new Uint8Array(a.flatMap(([v,n])=>Array.from({length:n},(_,i)=>v>>>8*i&255)));
+  const body=[],dir=[];let at=0,size=0,n=0;
+  for(const[k,t]of Object.entries(files)){
+    const name=new TextEncoder().encode(k),d=new TextEncoder().encode(t);
+    const meta=[[20,2],[2048,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[name.length,2],[0,2]];
+    const h=le([0x04034b50,4],...meta),e=le([0x02014b50,4],[20,2],...meta,[0,2],[0,2],[0,2],[0,4],[at,4]);
+    body.push(h,name,d);dir.push(e,name);at+=h.length+name.length+d.length;size+=e.length+name.length;n++}
+  const end=le([0x06054b50,4],[0,2],[0,2],[n,2],[n,2],[size,4],[at,4],[0,2]);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([...body,...dir,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+
 // 過去的資料：第一次展開時才讀取，只讀不寫
 let past=null;
 const one=x=>/^\d+\.\d{2,}$/.test(x)?(+x).toFixed(1):x.startsWith('#')?'':x;
@@ -273,6 +301,10 @@ async function loadPast(){
     $('ph').innerHTML=HEAD;$('pr').replaceChildren(row('全年平均',pad(r.weeks[0]).map(one),'avg'),...w.reverse().map(x=>row(x[0],pad(x))));
     $('yh').innerHTML='<tr><th class="name">年</th>'+Array.from({length:12},(_,i)=>`<th>${i+1}月</th>`).join('')+'<th>平均</th></tr>';
     $('yr').replaceChildren(...r.years.filter(x=>/^\d{2,3}$/.test(x[0].trim())).reverse().map(x=>{const tr=document.createElement('tr');x.slice(0,14).forEach((y,i)=>{const c=tr.insertCell();if(!i)c.className='name';c.textContent=i?one(y.trim()):`${y.trim()}（${+y+1911}）`});return tr}));
+    const wt=[...w].reverse(),ys=r.years.filter(x=>/^\d{2,3}$/.test(x[0].trim()));
+    $('x1').onclick=()=>xlsx('永靖教會_2026年每週聚會統計.xlsx','2026',[['日期',...COL.map(c=>c[0])],['全年平均',...pad(r.weeks[0]).map(one)],...wt.map(x=>[x[0],...pad(x)])],['',...COL.map(c=>c[1])],[10,...COL.map(c=>c[1]==='l'?40:12)]);
+    $('x2').onclick=()=>xlsx('永靖教會_歷年每月主日平均人數.xlsx','歷年每月平均',[['民國年','西元年',...Array.from({length:12},(_,i)=>`${i+1}月`),'平均'],...ys.map(x=>[x[0].trim(),String(+x[0]+1911),...x.slice(1,14).map(y=>one(y.trim()))])],[...Array(14).fill(''),'p'],Array(15).fill(9));
+    $('x1').hidden=$('x2').hidden=false;
     say('')}
   catch(e){past=null;say(e?.code==='bad_input'?'Google 端的程式還沒更新，暫時看不到過去的資料。':why(e)+'請收合後再展開一次。')}}
 document.querySelectorAll('#past details').forEach(d=>d.ontoggle=()=>{if(d.open&&!past)loadPast()});
