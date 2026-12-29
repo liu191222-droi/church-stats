@@ -9,8 +9,9 @@
 const TAB = '2027';
 const PAST_TAB = '2026';
 const YEARS_TAB = '歷年聚會人數(和會用)';
-const COLS = 16;   // C 到 R 欄
-const NUMS = 14;   // 前 14 欄只能是數字、「-」或空白
+const COLS = 19;             // C 到 U 欄
+const OLD_COLS = 16;         // 舊版網頁只送 C 到 R 欄
+const TEXTS = [14, 15, 16];  // 備註、獻詩歌名、其它聚會名稱；其餘只能是數字、「-」或空白
 const MAX_FAILS = 20;
 
 function doGet() {
@@ -48,7 +49,7 @@ function doPost(e) {
 function read_(sheet, id) {
   return {
     ok: true,
-    values: sheet.getRange('A2:R80').getDisplayValues(),
+    values: sheet.getRange('A2:U80').getDisplayValues(),
     url: 'https://docs.google.com/spreadsheets/d/' + id + '/edit#gid=' + sheet.getSheetId()
   };
 }
@@ -68,8 +69,8 @@ function write_(sheet, q) {
   const v = q.values, row = q.row;
   const valid = Number.isInteger(row) && row >= 3 && row <= 80 &&
     /^\d{1,2}\/\d{1,2}$/.test(q.k) &&
-    Array.isArray(v) && v.length === COLS &&
-    v.every((x, i) => typeof x === 'string' && (i < NUMS ? /^(\d{1,12}|-|)$/.test(x) : x.length <= 2000));
+    Array.isArray(v) && (v.length === COLS || v.length === OLD_COLS) &&
+    v.every((x, i) => typeof x === 'string' && (TEXTS.includes(i) ? x.length <= 2000 : /^(\d{1,12}|-|)$/.test(x)));
   if (!valid) return { ok: false, code: 'bad_input' };
 
   const lock = LockService.getScriptLock();
@@ -77,8 +78,8 @@ function write_(sheet, q) {
   try {
     if (sheet.getRange(row, 1).getDisplayValue().trim() !== q.k) return { ok: false, code: 'row_changed' };
     // 文字前加 ' ，試算表才不會把「12/5」變成日期，也不會把 = 開頭的字當公式
-    const cells = v.map((x, i) => x === '' ? '' : i >= NUMS ? "'" + x : x === '-' ? '-' : Number(x));
-    sheet.getRange(row, 3, 1, COLS).setValues([cells]);
+    const cells = v.map((x, i) => x === '' ? '' : TEXTS.includes(i) ? "'" + x : x === '-' ? '-' : Number(x));
+    sheet.getRange(row, 3, 1, v.length).setValues([cells]);
     SpreadsheetApp.flush();
     return { ok: true };
   } finally {

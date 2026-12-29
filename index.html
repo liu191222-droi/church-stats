@@ -78,6 +78,10 @@ legend{float:left;font-weight:700;font-size:17px;padding:0;margin-bottom:8px}
 .g input,.g textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:6px;background:var(--field);padding:8px 10px;font-size:22px;font-weight:700}
 .g .t{font-size:16px;font-weight:400}.g textarea{resize:vertical}
 .txt .g{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.txt label{justify-content:flex-start}
+.ev .g{grid-template-columns:2fr 1fr 1fr}
+#evs{margin-top:12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#evs button{min-height:44px;padding-inline:14px;border:2px solid var(--line);border-radius:22px;background:var(--field)}
+@media(max-width:640px){.ev .g{grid-template-columns:1fr 1fr}.ev .g label:first-child{grid-column:1/-1}}
 .g input:disabled{opacity:.45}
 .locked .g :is(input,textarea){background:transparent;border-color:transparent;padding-left:0;opacity:1}
 .g [aria-invalid=true]{border:2px solid #d3202f}
@@ -118,7 +122,7 @@ summary{background:var(--cream);padding:12px 16px;font-weight:700;font-size:17px
 @media(min-width:1200px){
 #past{--pw:min(100vw - 48px,1800px);width:var(--pw);margin-left:calc(50% - var(--pw)/2)}
 #past details{overflow:clip}#past .tall{max-height:none;overflow:visible}
-#past :is(th,td){padding:6px 8px}#past table{font-size:14px}#past th{white-space:normal;min-width:3.6em}
+#past :is(th,td){padding:6px 8px}#past table{font-size:14px}
 #past .l{min-width:130px}#past .name{white-space:nowrap}
 }
 .yr td:last-child,.yr th:last-child{font-weight:700;background:var(--peach)}
@@ -137,29 +141,33 @@ summary{background:var(--cream);padding:12px 16px;font-weight:700;font-size:17px
 // Apps Script 網頁應用程式的網址（不是秘密；密碼與試算表代號只存在 Apps Script 的指令碼屬性）
 const API='https://script.google.com/macros/s/AKfycbz9uL_SRHjaKPA8dyBfn_aZMSF6MT9bHM-8lxSX11yDZ1WQZmz-9E3QBTyuvd-_Che1IQ/exec', KEY='yj2027', PWK='yj2027pw';
 const $=i=>document.getElementById(i);
-// 順序等於試算表 C 到 R 欄
-const COL=[['主日人數','p'],['主日奉獻','p'],['青少年師','gr'],['青少年生','gr'],['青少年奉獻','gr'],['主日學師','b'],['主日學家長','b'],['主日學生','b'],['主日學奉獻','b'],['聖歌隊',''],['早禱會',''],['週六練唱',''],['松年團契',''],['婦女團契',''],['備註','l'],['獻詩歌名','l']];
-const N=COL.length, TXT=14;
+// 順序等於試算表 C 到 U 欄
+// 名稱裡的 | 是表頭換行的位置
+const COL=[['主日|人數','p'],['主日|奉獻','p'],['青少年|師','gr'],['青少年|生','gr'],['青少年|奉獻','gr'],['主日學|師','b'],['主日學|家長','b'],['主日學|生','b'],['主日學|奉獻','b'],['聖歌隊',''],['早禱會',''],['週六|練唱',''],['松年|團契',''],['婦女|團契',''],['備註','l'],['獻詩歌名','l'],['其它|聚會','l'],['其它|人數',''],['其它|奉獻','']];
+const label=i=>COL[i][0].replace('|','');
+const N=COL.length, OLD=16, TXT=[14,15,16], EVENTS=['員林小區聯合禮拜'];   // OLD：2026 年以前只有前 16 欄；EVENTS：其它聚會的預設選項
 const GROUPS=[
  {t:'主日禮拜',c:'peach',f:[[0,'聚會人數'],[1,'奉獻金額']]},
  {t:'青少年班',c:'green',off:'本週沒有',f:[[2,'老師'],[3,'學生'],[4,'奉獻金額']]},
  {t:'主日學',c:'blue',off:'本週沒有',f:[[5,'老師'],[6,'家長'],[7,'學生'],[8,'奉獻金額']]},
  {t:'聖歌隊與早禱會',c:'plain',f:[[9,'聖歌隊'],[10,'早禱會'],[11,'週六練唱']]},
  {t:'團契',c:'plain',full:1,f:[[12,'松年團契'],[13,'婦女團契']]},
+ {t:'其它聚會',c:'plain',full:1,ev:1,f:[[16,'聚會名稱'],[17,'人數'],[18,'奉獻金額']]},
  {t:'備註與獻詩',c:'plain',full:1,txt:1,f:[[14,'備註'],[15,'獻詩的歌名']]}];
-$('f').innerHTML=GROUPS.map((g,k)=>`<fieldset class="${g.full?'full':''} ${g.txt?'txt':''}" style="--c:var(--${g.c})"><legend>${g.t}</legend>${g.off?`<label class="off"><input type="checkbox" id="off${k}">${g.off}</label>`:''}<div class="g">${g.f.map(([i,l])=>`<label for="v${i}"><span>${l} <small id="h${i}"></small></span>${i===14?`<textarea id="v14" class="t" rows="1"></textarea>`:`<input id="v${i}" ${g.txt?'class="t"':'inputmode="numeric"'}>`}</label>`).join('')}</div></fieldset>`).join('');
+$('f').innerHTML=GROUPS.map((g,k)=>`<fieldset class="${g.full?'full':''} ${g.txt?'txt':''} ${g.ev?'ev':''}" style="--c:var(--${g.c})"><legend>${g.t}</legend>${g.off?`<label class="off"><input type="checkbox" id="off${k}">${g.off}</label>`:''}<div class="g">${g.f.map(([i,l])=>`<label for="v${i}"><span>${l} <small id="h${i}"></small></span>${i===14?`<textarea id="v14" class="t" rows="1"></textarea>`:`<input id="v${i}" ${TXT.includes(i)?'class="t"':'inputmode="numeric"'}>`}</label>`).join('')}</div>${g.ev?'<div id="evs"></div>':''}</fieldset>`).join('');
 
 const blank=()=>Array(N).fill('');
 const md=d=>`${d.getMonth()+1}/${d.getDate()}`, dt=k=>{const[m,d]=k.split('/');return new Date(2027,m-1,d)};
 let weeks=[];                       // {k:'1/3', w:'1', v:[16 個字串]}
 for(let i=0;i<52;i++){const d=new Date(2027,0,3+7*i);weeks.push({k:md(d),w:String(i+1),v:blank()});if(i===4)weeks.push({k:'2/6',w:'新春',v:blank()})}
+let ext=true;   // Google 端是否已支援「其它聚會」三欄
 let st={cur:null,drafts:{},noYouth:true}, avg=blank(), pass='', loaded=false, busy=false, open=null;
 const real=v=>v.some(x=>x!==''&&x!=='-');
 const wk=()=>weeks.find(w=>w.k===st.cur);
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 const start0=w=>{if(real(w.v)||w.v.some(x=>x))return[...w.v];const v=blank();if(st.noYouth)v[2]=v[3]=v[4]='-';return v};
 const locked=w=>real(w.v)&&!st.drafts[w.k]&&open!==w.k;
-const vals=w=>st.drafts[w.k]||start0(w);
+const vals=w=>{const d=st.drafts[w.k];return d?blank().map((_,i)=>d[i]??''):start0(w)};
 function say(t,c=''){$('msg').textContent=t;$('msg').className=c}
 function acts(a,b){[['a1',a],['a2',b]].forEach(([i,x])=>{$(i).hidden=!x;if(x){$(i).textContent=x[0];$(i).onclick=x[1]}})}
 
@@ -174,7 +182,12 @@ function show(){
   const ix=weeks.indexOf(w);$('prev').disabled=ix<1;$('next').disabled=ix>weeks.length-2;
   $('week').replaceChildren(...weeks.map(x=>new Option(`${x.k}　${/^\d+$/.test(x.w)?'第 '+x.w+' 週':x.w}${st.drafts[x.k]?'（未存檔）':real(x.v)?'（已輸入）':''}`,x.k,false,x.k===w.k)));
 }
-function buttons(){const w=wk(),lk=locked(w);$('f').classList.toggle('locked',lk);
+// 其它聚會的名稱選項：預設的，加上今年已經存過的
+function events(lk){
+  const box=$('evs');box.closest('fieldset').disabled=!ext;
+  if(!ext){box.textContent='Google 端的程式更新後才能使用。';return}
+  box.replaceChildren('常用名稱：',...[...new Set([...EVENTS,...weeks.map(w=>w.v[16]).filter(x=>x&&x!=='-')])].slice(0,12).map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.disabled=lk;b.onclick=()=>{$('v16').value=n;$('v16').dispatchEvent(new Event('input',{bubbles:true}));$('v17').focus()};return b}))}
+function buttons(){const w=wk(),lk=locked(w);events(lk);$('f').classList.toggle('locked',lk);
   $('f').querySelectorAll('[id^=v]').forEach(e=>e.readOnly=lk);GROUPS.forEach((g,k)=>{if(g.off)$('off'+k).disabled=lk});
   $('send').disabled=!loaded||busy||lk;$('edit').disabled=!loaded||busy||!real(w.v);$('edit').textContent=real(w.v)&&!lk?'取消修改':'修改'}
 function go(k){if(busy)return;st.cur=k;open=null;keep();acts();if(loaded)say(st.drafts[k]?'這週有還沒存檔的內容。':real(wk().v)?'這週已存檔。要改的話請按「修改」。':'');show()}
@@ -183,13 +196,13 @@ function read(){
   GROUPS.forEach((g,k)=>{if(g.off&&$('off'+k).checked)g.f.forEach(([i])=>v[i]='-')});return v}
 function changed(){const v=read(),w=wk();if(v.join('\u0001')===w.v.join('\u0001'))delete st.drafts[w.k];else st.drafts[w.k]=v;keep()}
 
-const HEAD='<tr><th class="name">日期</th>'+COL.map(([l,c])=>`<th class="${c}">${l}</th>`).join('')+'</tr>';
+const HEAD=n=>'<tr><th class="name">日期</th>'+COL.slice(0,n).map(([l,c])=>`<th class="${c}">${l.replace('|','<br>')}</th>`).join('')+'</tr>';
 const row=(first,v,cl)=>{const tr=document.createElement('tr');if(cl)tr.className=cl;const a=tr.insertCell();a.className='name';a.append(first);v.forEach((x,i)=>{const c=tr.insertCell();c.className=COL[i][1];c.textContent=x});return tr};
 function list(){
   const done=weeks.filter(w=>real(w.v));
   $('mon').innerHTML=Array.from({length:12},(_,m)=>{const a=weeks.filter(w=>+w.k.split('/')[0]===m+1&&/^\d+(\.\d+)?$/.test(w.v[0])).map(w=>+w.v[0]);return`<div>${m+1}月<b>${a.length?(a.reduce((x,y)=>x+y)/a.length).toFixed(1):''}</b></div>`}).join('');
   $('empty').hidden=!!done.length;$('tb').hidden=!done.length;
-  $('th').innerHTML=HEAD;
+  $('th').innerHTML=HEAD(N);
   $('rows').replaceChildren(row('全年平均',avg,'avg'),...done.reverse().map(w=>{const b=document.createElement('button');b.type='button';b.textContent=w.k;b.setAttribute('aria-label',`修改 ${w.k}`);b.onclick=()=>{go(w.k);scrollTo(0,0)};return row(b,w.v)}));
 }
 
@@ -208,6 +221,7 @@ async function fetchAll(){
   const r=await api('read'),g=r.values;
   if(r.url){$('link').href=r.url;$('link').hidden=false}
   if(!Array.isArray(g))throw{say:'讀到的試算表格式不對，沒有寫入任何資料。'};
+  ext=g[0].length>=N+2;
   const pad=x=>Array.from({length:N},(_,i)=>String(x?.[i+2]??'').trim());
   const out=[];g.forEach((x,i)=>{if(/^\d{1,2}\/\d{1,2}$/.test(x[0]||''))out.push({k:x[0],w:String(x[1]??''),v:pad(x),r:i+2})});
   if(!out.length)throw{say:'在「2027」分頁找不到日期欄。'};
@@ -218,9 +232,11 @@ const same=(a,b)=>a.every((x,i)=>{const y=b[i];return x===y||(x!==''&&y!==''&&!i
 
 async function save(force){
   if(busy||!loaded||locked(wk()))return;
-  const v=read().map((x,i)=>i<TXT?x.normalize('NFKC').replace(/[,\s$]/g,''):x);
-  let bad=null;for(let i=0;i<TXT;i++){const ok=/^(\d+|-|)$/.test(v[i]);$('v'+i).toggleAttribute('aria-invalid',false);if(!ok){$('v'+i).setAttribute('aria-invalid','true');bad??=i}}
-  if(bad!==null){say(`「${COL[bad][0]}」請填數字。`,'bad');$('v'+bad).focus();return}
+  const v=read().map((x,i)=>!TXT.includes(i)?x.normalize('NFKC').replace(/[,\s$]/g,''):x);
+  let bad=null;for(let i=0;i<N;i++){if(TXT.includes(i))continue;const ok=/^(\d+|-|)$/.test(v[i]);$('v'+i).toggleAttribute('aria-invalid',false);if(!ok){$('v'+i).setAttribute('aria-invalid','true');bad??=i}}
+  if(bad!==null){say(`「${label(bad)}」請填數字。`,'bad');$('v'+bad).focus();return}
+  if(!v[16]&&(v[17]||v[18])){say('請填「其它聚會」的聚會名稱。','bad');$('v16').setAttribute('aria-invalid','true');$('v16').focus();return}
+  $('v16').removeAttribute('aria-invalid');
   const w=wk(),k=w.k,base=w.v;
   if(!real(v)&&!real(base)){say('還沒有填任何資料。','bad');return}
   busy=true;buttons();acts();say('儲存中…');
@@ -234,7 +250,7 @@ async function save(force){
       acts(['用我剛填的覆蓋',()=>{take(x);save(true)}],['改看試算表的',()=>{delete st.drafts[k];take(x);go(k);list()}]);return}
     wrote=true;
     let fail=null;
-    try{await api('write',{k,row:now.r,values:v})}catch(e){fail=e}
+    try{await api('write',{k,row:now.r,values:ext?v:v.slice(0,OLD)})}catch(e){fail=e}
     const y=await fetchAll(),after=y.out.find(o=>o.k===k);
     if(!after||!same(after.v,v))throw fail||{say:'寫入後核對不一致，請開啟試算表看一下這一列。'};
     delete st.drafts[k];open=null;st.noYouth=v[2]==='-'&&v[3]==='-';take(y);keep();show();list();
@@ -296,13 +312,13 @@ async function loadPast(){
   const say=t=>document.querySelectorAll('.pm').forEach(e=>e.textContent=t);
   say('正在讀取…');
   try{
-    const r=await(past??=api('history')),pad=x=>Array.from({length:N},(_,i)=>String(x[i+2]??'').trim());
+    const r=await(past??=api('history')),pad=x=>Array.from({length:OLD},(_,i)=>String(x[i+2]??'').trim());
     const w=r.weeks.filter(x=>/^\d{1,2}\/\d{1,2}$/.test(x[0])&&real(pad(x)));
-    $('ph').innerHTML=HEAD;$('pr').replaceChildren(row('全年平均',pad(r.weeks[0]).map(one),'avg'),...w.reverse().map(x=>row(x[0],pad(x))));
+    $('ph').innerHTML=HEAD(OLD);$('pr').replaceChildren(row('全年平均',pad(r.weeks[0]).map(one),'avg'),...w.reverse().map(x=>row(x[0],pad(x))));
     $('yh').innerHTML='<tr><th class="name">年</th>'+Array.from({length:12},(_,i)=>`<th>${i+1}月</th>`).join('')+'<th>平均</th></tr>';
     $('yr').replaceChildren(...r.years.filter(x=>/^\d{2,3}$/.test(x[0].trim())).reverse().map(x=>{const tr=document.createElement('tr');x.slice(0,14).forEach((y,i)=>{const c=tr.insertCell();if(!i)c.className='name';c.textContent=i?one(y.trim()):`${y.trim()}（${+y+1911}）`});return tr}));
     const wt=[...w].reverse(),ys=r.years.filter(x=>/^\d{2,3}$/.test(x[0].trim()));
-    $('x1').onclick=()=>xlsx('永靖教會_2026年每週聚會統計.xlsx','2026',[['日期',...COL.map(c=>c[0])],['全年平均',...pad(r.weeks[0]).map(one)],...wt.map(x=>[x[0],...pad(x)])],['',...COL.map(c=>c[1])],[10,...COL.map(c=>c[1]==='l'?40:12)]);
+    $('x1').onclick=()=>xlsx('永靖教會_2026年每週聚會統計.xlsx','2026',[['日期',...COL.slice(0,OLD).map((_,i)=>label(i))],['全年平均',...pad(r.weeks[0]).map(one)],...wt.map(x=>[x[0],...pad(x)])],['',...COL.slice(0,OLD).map(c=>c[1])],[10,...COL.slice(0,OLD).map(c=>c[1]==='l'?40:12)]);
     $('x2').onclick=()=>xlsx('永靖教會_歷年每月主日平均人數.xlsx','歷年每月平均',[['民國年','西元年',...Array.from({length:12},(_,i)=>`${i+1}月`),'平均'],...ys.map(x=>[x[0].trim(),String(+x[0]+1911),...x.slice(1,14).map(y=>one(y.trim()))])],[...Array(14).fill(''),'p'],Array(15).fill(9));
     $('x1').hidden=$('x2').hidden=false;
     say('')}
