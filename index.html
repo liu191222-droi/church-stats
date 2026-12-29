@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聚會統計輸入</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15172a);--ink:light-dark(#1f2440,#eef0fa);--soft:light-dark(#565c7c,#aeb5d3);--line:light-dark(#2c3357,#8b95c4);--brick:light-dark(#6b3526,#4a2319);--grass:light-dark(#98c556,#6f9a38);--cream:light-dark(#f6f0de,#2b2b3a);--act:light-dark(#2c3357,#b9c4f5);--onact:light-dark(#fff,#171a2e);
+--peach:light-dark(#fce5cd,#46331f);--green:light-dark(#d9ead3,#26392a);--blue:light-dark(#c9daf8,#22314c);--plain:light-dark(#f6f0de,#2b2b3a);--field:light-dark(#fff,#0f1120)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.w{max-width:1100px;margin:auto;padding-inline:16px}
+.scroll{overflow-x:auto}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="out">
+<style>
+body.out>:not(#login){display:none!important}body:not(.out)>#login{display:none}
+#login{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;padding:24px 16px;background:var(--brick);color:#fff}
+#login img{width:min(320px,80vw);height:auto}#login h1{font-size:24px;margin:12px 0 16px}
+#login form{width:min(320px,88vw);display:grid;gap:12px}
+#login input[type=password]{width:100%;min-height:52px;padding:8px 12px;font-size:18px;color:#1f2440;background:#fff;border:3px solid #2c3357;border-radius:8px;margin-top:4px}
+#login .rem{display:flex;gap:8px;align-items:center;min-height:32px}#login .rem input{width:20px;height:20px}
+#login button{min-height:52px;border:3px solid #2c3357;border-radius:8px;background:#f6f0de;color:#2c3357;font-size:19px;font-weight:700}
+#login :focus-visible{outline-color:#fff}#lmsg{min-height:1.6em;margin:0;font-weight:500}
+.links{display:flex;gap:16px}.links button{border:0;background:none;color:#fff;text-decoration:underline;font-size:14px;padding:10px 0}
+</style>
+<div id="login"><img src="church.png" width="900" height="560" alt=""><h1>永靖教會 2027 聚會統計</h1>
+<form id="lf"><label>同工密碼<input id="pw" type="password" autocomplete="current-password" required></label>
+<label class="rem"><input id="rem" type="checkbox">在這台裝置記住密碼</label>
+<button id="lb" type="submit">進入</button><p id="lmsg" role="alert"></p></form></div>
+<style>
+header{background:var(--brick);color:#fff;padding-top:14px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-34px;height:62px;border-radius:50%;background:var(--grass);border:4px solid #2c3357}
+header .w{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:center}
+.top{grid-column:1/-1}.church{width:100%;height:auto;max-width:400px;display:block;margin:0 auto 8px}
+@media(max-width:640px){header .w{grid-template-columns:minmax(0,1fr)}.church{width:64%}}
+.pick{padding-bottom:36px}@media(max-width:640px){.pick{order:1;padding-bottom:4px}.church{order:2}}
+header :focus-visible{outline-color:#fff}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:700;margin:0}
+.top a{color:#fff;font-size:14px;padding-block:10px}
+.pick{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:12px;margin-top:8px}
+.pick button{height:52px;border:3px solid #2c3357;background:#f6f0de;color:#2c3357;border-radius:8px;font-size:24px;font-weight:900;line-height:1}
+.day{position:relative;text-align:center}
+.day b{display:block;font-size:clamp(38px,8vw,52px);font-weight:900;line-height:1.1}
+.day span{font-size:16px}
+.day select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.day:focus-within{outline:3px solid #fff;outline-offset:4px;border-radius:6px}
+</style>
+<header><div class="w">
+  <div class="top"><h1>永靖教會 2027 聚會統計</h1><div class="links"><a id="link" target="_blank" rel="noopener" hidden>開啟試算表</a><button id="logout" type="button">登出</button></div></div>
+  <img class="church" src="church.png" width="900" height="560" alt="永靖教會的教堂插圖">
+  <div class="pick">
+    <button id="prev" type="button" aria-label="上一週">‹</button>
+    <div class="day"><b id="dDate">1月3日</b><span id="dWeek">第 1 週</span><select id="week" aria-label="選擇日期"></select></div>
+    <button id="next" type="button" aria-label="下一週">›</button>
+  </div>
+</div></header>
+<style>
+#f{padding-block:16px 8px;display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+fieldset{border:3px solid var(--line);margin:0;padding:14px 16px 16px;border-radius:8px;background:var(--c);grid-column:span 3}
+fieldset.full{grid-column:1/-1}
+legend{float:left;font-weight:700;font-size:17px;padding:0;margin-bottom:8px}
+.off{float:right;display:flex;align-items:center;gap:8px;font-size:14px;min-height:28px;cursor:pointer}
+.off input{width:20px;height:20px;accent-color:var(--act)}
+.g{clear:both;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:12px}
+.g:has(>:nth-child(4)){grid-template-columns:1fr 1fr}
+.g label{font-size:14px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.g small{font-size:13px;color:var(--act);font-weight:700}
+.g input,.g textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:6px;background:var(--field);padding:8px 10px;font-size:22px;font-weight:700}
+.g .t{font-size:16px;font-weight:400}.g textarea{resize:vertical}
+.txt .g{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.txt label{justify-content:flex-start}
+.g input:disabled{opacity:.45}
+.locked .g :is(input,textarea){background:transparent;border-color:transparent;padding-left:0;opacity:1}
+.g [aria-invalid=true]{border:2px solid #d3202f}
+.go{position:sticky;bottom:0;background:var(--bg);border-top:3px solid var(--line);padding-block:12px;z-index:2}
+.go .w{display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap}
+.main{flex:0 0 auto;min-height:52px;padding-inline:32px;border:3px solid var(--line);border-radius:8px;font-size:19px;font-weight:700}
+#send{background:var(--act);color:var(--onact)}#edit{background:#e2914a;color:#1f2440}#send:disabled,#edit:disabled{background:none;color:var(--soft)}
+#msg{flex:1 1 200px;font-size:15px}#msg.bad{color:light-dark(#b3141f,#ff9a9a);font-weight:500}#msg.ok{font-weight:700}
+.alt{min-height:44px;padding-inline:16px;border:1px solid var(--act);border-radius:8px;background:none;color:var(--act)}
+@media(max-width:640px){fieldset{grid-column:1/-1}.main{flex:1 1 40%}#msg{flex-basis:100%}#msg:empty{display:none}}
+</style>
+<form id="f" class="w" autocomplete="off" novalidate></form>
+<div class="go"><div class="w">
+  <button id="send" class="main" type="submit" form="f" disabled>存檔</button>
+  <button id="edit" class="main" type="button" disabled>修改</button>
+  <div id="msg" role="status" aria-live="polite">正在連線到 Google 試算表…</div>
+  <button class="alt" id="a1" type="button" hidden></button><button class="alt" id="a2" type="button" hidden></button>
+</div></div>
+<style>
+section{padding-block:28px 8px}h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+.mon{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;background:var(--line);border:3px solid var(--line);border-radius:8px;overflow:hidden}
+.mon div{background:var(--cream);padding:8px 4px;text-align:center;font-size:14px}.mon b{display:block;font-size:19px;min-height:1.55em}
+@media(max-width:760px){.mon{grid-template-columns:repeat(4,1fr)}}
+table{border-collapse:collapse;font-size:15px;white-space:nowrap;width:100%}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-weight:500;font-size:13px;vertical-align:bottom}
+.l{text-align:left;white-space:normal;min-width:150px}
+.name{text-align:left;position:sticky;left:0;background:var(--bg)}
+.name button{border:0;background:none;color:var(--act);text-decoration:underline;min-height:44px;padding:0;font-weight:700}
+tr.avg td{font-weight:700}
+.p{background:var(--peach)}.gr{background:var(--green)}.b{background:var(--blue)}
+.note{color:var(--soft);font-size:14px;margin:8px 0 0}
+</style>
+<main class="w" style="padding-bottom:48px">
+  <section><h2>每月主日平均人數</h2><div class="mon" id="mon"></div><p class="note">新春禮拜也算在內，算法和「歷年聚會人數」分頁相同。</p></section>
+  <section><h2>已輸入的各週</h2><p id="empty">2027 年還沒有資料。存檔第一筆後會列在這裡，點日期可以回去修改。</p><div class="scroll" id="tb" hidden><table><thead id="th"></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+<script>
+{
+// Apps Script 網頁應用程式的網址（不是秘密；密碼與試算表代號只存在 Apps Script 的指令碼屬性）
+const API='__API_URL__', KEY='yj2027', PWK='yj2027pw';
+const $=i=>document.getElementById(i);
+// 順序等於試算表 C 到 R 欄
+const COL=[['主日人數','p'],['主日奉獻','p'],['青少年師','gr'],['青少年生','gr'],['青少年奉獻','gr'],['主日學師','b'],['主日學家長','b'],['主日學生','b'],['主日學奉獻','b'],['聖歌隊',''],['早禱會',''],['週六練唱',''],['松年團契',''],['婦女團契',''],['備註','l'],['獻詩歌名','l']];
+const N=COL.length, TXT=14;
+const GROUPS=[
+ {t:'主日禮拜',c:'peach',f:[[0,'聚會人數'],[1,'奉獻金額']]},
+ {t:'青少年班',c:'green',off:'本週沒有',f:[[2,'老師'],[3,'學生'],[4,'奉獻金額']]},
+ {t:'主日學',c:'blue',off:'本週沒有',f:[[5,'老師'],[6,'家長'],[7,'學生'],[8,'奉獻金額']]},
+ {t:'聖歌隊與早禱會',c:'plain',f:[[9,'聖歌隊'],[10,'早禱會'],[11,'週六練唱']]},
+ {t:'團契',c:'plain',full:1,f:[[12,'松年團契'],[13,'婦女團契']]},
+ {t:'備註與獻詩',c:'plain',full:1,txt:1,f:[[14,'備註'],[15,'獻詩的歌名']]}];
+$('f').innerHTML=GROUPS.map((g,k)=>`<fieldset class="${g.full?'full':''} ${g.txt?'txt':''}" style="--c:var(--${g.c})"><legend>${g.t}</legend>${g.off?`<label class="off"><input type="checkbox" id="off${k}">${g.off}</label>`:''}<div class="g">${g.f.map(([i,l])=>`<label for="v${i}"><span>${l} <small id="h${i}"></small></span>${i===14?`<textarea id="v14" class="t" rows="1"></textarea>`:`<input id="v${i}" ${g.txt?'class="t"':'inputmode="numeric"'}>`}</label>`).join('')}</div></fieldset>`).join('');
+
+const blank=()=>Array(N).fill('');
+const md=d=>`${d.getMonth()+1}/${d.getDate()}`, dt=k=>{const[m,d]=k.split('/');return new Date(2027,m-1,d)};
+let weeks=[];                       // {k:'1/3', w:'1', v:[16 個字串]}
+for(let i=0;i<52;i++){const d=new Date(2027,0,3+7*i);weeks.push({k:md(d),w:String(i+1),v:blank()});if(i===4)weeks.push({k:'2/6',w:'新春',v:blank()})}
+let st={cur:null,drafts:{},noYouth:true}, avg=blank(), pass='', loaded=false, busy=false, open=null;
+const real=v=>v.some(x=>x!==''&&x!=='-');
+const wk=()=>weeks.find(w=>w.k===st.cur);
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
+const start0=w=>{if(real(w.v)||w.v.some(x=>x))return[...w.v];const v=blank();if(st.noYouth)v[2]=v[3]=v[4]='-';return v};
+const locked=w=>real(w.v)&&!st.drafts[w.k]&&open!==w.k;
+const vals=w=>st.drafts[w.k]||start0(w);
+function say(t,c=''){$('msg').textContent=t;$('msg').className=c}
+function acts(a,b){[['a1',a],['a2',b]].forEach(([i,x])=>{$(i).hidden=!x;if(x){$(i).textContent=x[0];$(i).onclick=x[1]}})}
+
+function show(){
+  const w=wk(), v=vals(w), d=dt(w.k), n=Math.ceil(d.getDate()/7), sun=d.getDay()===0;
+  $('dDate').textContent=`${d.getMonth()+1}月${d.getDate()}日`;
+  $('dWeek').textContent=(/^\d+$/.test(w.w)?`第 ${w.w} 週`:w.w)+(real(w.v)?'，已輸入':'')+' ▾';
+  for(let i=0;i<N;i++){$('v'+i).value=v[i];$('v'+i).removeAttribute('aria-invalid')}
+  GROUPS.forEach((g,k)=>{if(g.off){const off=g.f.every(([i])=>v[i]==='-');$('off'+k).checked=off;g.f.forEach(([i])=>{$('v'+i).disabled=off;if(off)$('v'+i).value=''})}});
+  buttons();
+  $('h12').textContent=sun&&n===1?'本週有':'';$('h13').textContent=sun&&n===3?'本週有':'';
+  const ix=weeks.indexOf(w);$('prev').disabled=ix<1;$('next').disabled=ix>weeks.length-2;
+  $('week').replaceChildren(...weeks.map(x=>new Option(`${x.k}　${/^\d+$/.test(x.w)?'第 '+x.w+' 週':x.w}${st.drafts[x.k]?'（未存檔）':real(x.v)?'（已輸入）':''}`,x.k,false,x.k===w.k)));
+}
+function buttons(){const w=wk(),lk=locked(w);$('f').classList.toggle('locked',lk);
+  $('f').querySelectorAll('[id^=v]').forEach(e=>e.readOnly=lk);GROUPS.forEach((g,k)=>{if(g.off)$('off'+k).disabled=lk});
+  $('send').disabled=!loaded||busy||lk;$('edit').disabled=!loaded||busy||!real(w.v);$('edit').textContent=real(w.v)&&!lk?'取消修改':'修改'}
+function go(k){if(busy)return;st.cur=k;open=null;keep();acts();if(loaded)say(st.drafts[k]?'這週有還沒存檔的內容。':real(wk().v)?'這週已存檔。要改的話請按「修改」。':'');show()}
+function read(){
+  const v=[];for(let i=0;i<N;i++)v[i]=$('v'+i).value.trim();
+  GROUPS.forEach((g,k)=>{if(g.off&&$('off'+k).checked)g.f.forEach(([i])=>v[i]='-')});return v}
+function changed(){const v=read(),w=wk();if(v.join('\u0001')===w.v.join('\u0001'))delete st.drafts[w.k];else st.drafts[w.k]=v;keep()}
+
+function list(){
+  const done=weeks.filter(w=>real(w.v));
+  $('mon').innerHTML=Array.from({length:12},(_,m)=>{const a=weeks.filter(w=>+w.k.split('/')[0]===m+1&&/^\d+(\.\d+)?$/.test(w.v[0])).map(w=>+w.v[0]);return`<div>${m+1}月<b>${a.length?(a.reduce((x,y)=>x+y)/a.length).toFixed(1):''}</b></div>`}).join('');
+  $('empty').hidden=!!done.length;$('tb').hidden=!done.length;
+  $('th').innerHTML='<tr><th class="name">日期</th>'+COL.map(([l,c])=>`<th class="${c}">${l}</th>`).join('')+'</tr>';
+  const row=(first,v,cl)=>{const tr=document.createElement('tr');if(cl)tr.className=cl;const a=tr.insertCell();a.className='name';a.append(first);v.forEach((x,i)=>{const c=tr.insertCell();c.className=COL[i][1];c.textContent=x});return tr};
+  $('rows').replaceChildren(row('全年平均',avg,'avg'),...done.reverse().map(w=>{const b=document.createElement('button');b.type='button';b.textContent=w.k;b.setAttribute('aria-label',`修改 ${w.k}`);b.onclick=()=>{go(w.k);scrollTo(0,0)};return row(b,w.v)}));
+}
+
+const ERR={bad_password:'密碼不對，請再試一次。',locked:'密碼輸入錯誤太多次，請 10 分鐘後再試。',not_configured:'Google 端還沒設定完成，請看 README 的設定步驟。',busy:'有人正在存檔，請稍等再試一次。',row_changed:'試算表的列有變動，沒有寫入。請重新整理頁面。',bad_input:'資料格式不對，沒有寫入。',no_tab:'找不到「2027」分頁。',server:'Google 試算表發生錯誤，請稍後再試。',network:'連不上 Google 試算表，請檢查網路後再試。'};
+async function api(action,data){
+  let j;
+  try{
+    // 用 text/plain 才不會觸發 Apps Script 不支援的 CORS 預檢
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,password:pass,...data})});
+    j=await r.json();
+  }catch{throw{code:'network'}}
+  if(!j.ok)throw{code:j.code};
+  return j}
+const why=e=>ERR[e?.code]||e?.say||'連線出了問題，請稍後再試。';
+async function fetchAll(){
+  const r=await api('read'),g=r.values;
+  if(r.url){$('link').href=r.url;$('link').hidden=false}
+  if(!Array.isArray(g))throw{say:'讀到的試算表格式不對，沒有寫入任何資料。'};
+  const pad=x=>Array.from({length:N},(_,i)=>String(x?.[i+2]??'').trim());
+  const out=[];g.forEach((x,i)=>{if(/^\d{1,2}\/\d{1,2}$/.test(x[0]||''))out.push({k:x[0],w:String(x[1]??''),v:pad(x),r:i+2})});
+  if(!out.length)throw{say:'在「2027」分頁找不到日期欄。'};
+  return{out,avg:pad(g[0])}}
+const take=x=>{weeks=x.out;avg=x.avg;if(!wk())st.cur=pickNow()};
+function pickNow(){const t=new Date(),p=weeks.filter(w=>dt(w.k)<=t);return(p.find(w=>loaded&&!real(w.v)&&t-dt(w.k)<14*864e5)||p.at(-1)||weeks[0]).k}
+const same=(a,b)=>a.every((x,i)=>{const y=b[i];return x===y||(x!==''&&y!==''&&!isNaN(x)&&!isNaN(y)&&+x===+y)||x.replace(/\s+/g,' ')===y.replace(/\s+/g,' ')});
+
+async function save(force){
+  if(busy||!loaded||locked(wk()))return;
+  const v=read().map((x,i)=>i<TXT?x.normalize('NFKC').replace(/[,\s$]/g,''):x);
+  let bad=null;for(let i=0;i<TXT;i++){const ok=/^(\d+|-|)$/.test(v[i]);$('v'+i).toggleAttribute('aria-invalid',false);if(!ok){$('v'+i).setAttribute('aria-invalid','true');bad??=i}}
+  if(bad!==null){say(`「${COL[bad][0]}」請填數字。`,'bad');$('v'+bad).focus();return}
+  const w=wk(),k=w.k,base=w.v;
+  if(!real(v)&&!real(base)){say('還沒有填任何資料。','bad');return}
+  busy=true;buttons();acts();say('儲存中…');
+  let wrote=false;
+  try{
+    const x=await fetchAll(),now=x.out.find(o=>o.k===k);
+    if(!now)throw{say:`試算表的 2027 分頁找不到 ${k} 這一列，沒有寫入。`};
+    if(!force&&!same(now.v,base)&&!same(now.v,v)){
+      st.drafts[k]=v;keep();
+      say(`試算表裡 ${k} 的資料和這裡讀到的不同，可能有人改過。要用哪一份？`,'bad');
+      acts(['用我剛填的覆蓋',()=>{take(x);save(true)}],['改看試算表的',()=>{delete st.drafts[k];take(x);go(k);list()}]);return}
+    wrote=true;
+    let fail=null;
+    try{await api('write',{k,row:now.r,values:v})}catch(e){fail=e}
+    const y=await fetchAll(),after=y.out.find(o=>o.k===k);
+    if(!after||!same(after.v,v))throw fail||{say:'寫入後核對不一致，請開啟試算表看一下這一列。'};
+    delete st.drafts[k];open=null;st.noYouth=v[2]==='-'&&v[3]==='-';take(y);keep();show();list();
+    const ix=weeks.findIndex(o=>o.k===k),nx=weeks[ix+1];
+    say(`${k} 已存進試算表。`,'ok');if(nx)acts([`填下一筆 ${nx.k}`,()=>{go(nx.k);scrollTo(0,0)}]);
+  }catch(e){st.drafts[k]=v;keep();say((wrote?'沒有確認存檔成功。':'沒有存檔。')+why(e)+'你填的內容還留在這裡。','bad')}
+  finally{busy=false;buttons()}}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();save()});
+$('f').addEventListener('input',e=>{const m=e.target.id.match(/^off(\d)/);if(m)GROUPS[m[1]].f.forEach(([i])=>{$('v'+i).disabled=e.target.checked;$('v'+i).value=''});if(!busy){acts();say('')}if(real(wk().v))open=st.cur;changed()});
+$('f').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229||e.target.id==='v14'||!/^v/.test(e.target.id))return;e.preventDefault();const a=[...$('f').querySelectorAll('[id^=v]:not(:disabled)')],n=a[a.indexOf(e.target)+1];(n||$('send')).focus();n?.select?.()});
+$('edit').onclick=()=>{const w=wk();acts();if(locked(w)){open=w.k;show();say('可以修改了，改好請按「存檔」。');const e=$('v0');e.focus();e.select()}else{delete st.drafts[w.k];open=null;keep();show();say('已取消，內容和試算表一樣。')}};
+$('week').onchange=e=>go(e.target.value);
+$('prev').onclick=()=>go(weeks[weeks.indexOf(wk())-1].k);
+$('next').onclick=()=>go(weeks[weeks.indexOf(wk())+1].k);
+
+const store=(k,v)=>{for(const a of [localStorage,sessionStorage])try{a.removeItem(k)}catch{}if(v)try{v[0].setItem(k,v[1])}catch{}};
+const stored=()=>{for(const a of [localStorage,sessionStorage])try{const v=a.getItem(PWK);if(v)return v}catch{}return''};
+async function login(p,saveIn){
+  pass=p;$('lb').disabled=true;$('lmsg').textContent='正在連線…';
+  try{take(await fetchAll());loaded=true;
+    if(saveIn)store(PWK,[saveIn,p]);
+    if(!Object.keys(st.drafts).length)st.cur=pickNow();
+    $('pw').value='';$('lmsg').textContent='';document.body.classList.remove('out');go(st.cur);list()}
+  catch(e){if(e?.code==='bad_password')store(PWK);$('lmsg').textContent=why(e)}
+  finally{$('lb').disabled=false}}
+$('lf').onsubmit=e=>{e.preventDefault();const p=$('pw').value||stored();if(p)login(p,$('rem').checked?localStorage:sessionStorage)};
+$('logout').onclick=()=>{if(Object.keys(st.drafts).length&&!confirm('還有沒存檔的內容，登出會清掉。確定要登出嗎？'))return;store(PWK);store(KEY);location.reload()};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.drafts)st={...st,...x}}catch{}
+if(!wk())st.cur=pickNow();
+const p0=stored();if(p0){$('pw').required=false;login(p0)}
+}
+</script>
+</body>
+</html>
